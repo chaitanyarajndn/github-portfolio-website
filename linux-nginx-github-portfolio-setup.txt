@@ -1,0 +1,417 @@
+STEP-BY-STEP GUIDE: USE index.html AND nginx-site.conf ON A LINUX NGINX SERVER
+
+This guide explains how to use these two files to create your GitHub portfolio website:
+
+1. index.html
+2. nginx-site.conf
+
+Your files are currently on Windows here:
+
+C:\Users\chait\Documents\Codex\2026-06-14\can-you-create-me-nginx-html\outputs
+
+Your Linux server public IP:
+
+20.219.26.236
+
+
+IMPORTANT BEFORE YOU START
+
+1. Make sure Nginx is installed on your Linux server.
+2. Make sure your server allows inbound traffic on port 80.
+3. Make sure your GitHub username is correct inside index.html.
+4. Do not upload passwords, tokens, SSH private keys, or cloud credentials to your website folder.
+5. If your server is used for another website, be careful before removing the default Nginx site.
+
+
+PART 1: CHANGES YOU NEED TO MAKE IN index.html
+
+1. Open this file in Notepad++:
+
+   C:\Users\chait\Documents\Codex\2026-06-14\can-you-create-me-nginx-html\outputs\index.html
+
+2. Find this line near the bottom of the file:
+
+   const GITHUB_USERNAME = "YOUR_GITHUB_USERNAME";
+
+3. Replace YOUR_GITHUB_USERNAME with your actual GitHub username.
+
+   Example:
+
+   const GITHUB_USERNAME = "mygithubusername";
+
+4. Save the file:
+
+   Ctrl + S
+
+NOTE:
+You only need to update the GitHub username in the const GITHUB_USERNAME line.
+If you already changed the same word in other places, it is okay.
+
+
+PART 2: CHANGES YOU NEED TO MAKE IN nginx-site.conf
+
+1. Open this file in Notepad++:
+
+   C:\Users\chait\Documents\Codex\2026-06-14\can-you-create-me-nginx-html\outputs\nginx-site.conf
+
+2. Your config can use your public IP:
+
+   server_name 20.219.26.236;
+
+3. If this is your only website on the server, you can also use:
+
+   server_name _;
+
+4. Keep this root directory:
+
+   root /usr/share/nginx/html;
+
+This means Nginx will serve your index.html file from this Linux directory:
+
+/usr/share/nginx/html
+
+5. Save the file:
+
+   Ctrl + S
+
+
+PART 3: TRANSFER FILES FROM WINDOWS TO LINUX SERVER
+
+1. Open Windows PowerShell.
+
+2. Go to your local output folder:
+
+   cd C:\Users\chait\Documents\Codex\2026-06-14\can-you-create-me-nginx-html\outputs
+
+3. Check that both files are present:
+
+   dir
+
+You should see:
+
+   index.html
+   nginx-site.conf
+
+4. Transfer both files to the Linux server temporary directory /tmp.
+
+Replace LINUX_USERNAME with your actual Linux username.
+
+Example if username is ubuntu:
+
+   scp index.html nginx-site.conf ubuntu@20.219.26.236:/tmp/
+
+General format:
+
+   scp index.html nginx-site.conf LINUX_USERNAME@20.219.26.236:/tmp/
+
+5. If it asks "Are you sure you want to continue connecting?", type:
+
+   yes
+
+6. Enter your Linux server password if asked.
+
+NOTE:
+If your server uses SSH key login, make sure your SSH key is already configured.
+
+
+PART 4: LOGIN TO LINUX SERVER
+
+From Windows PowerShell, SSH into your Linux server.
+
+Example if username is ubuntu:
+
+   ssh ubuntu@20.219.26.236
+
+General format:
+
+   ssh LINUX_USERNAME@20.219.26.236
+
+
+PART 5: CHECK FILES ON LINUX SERVER
+
+After login, run:
+
+   ls -l /tmp/index.html /tmp/nginx-site.conf
+
+You should see both files.
+
+
+PART 6: INSTALL NGINX IF NOT INSTALLED
+
+Check Nginx:
+
+   nginx -v
+
+If Nginx is not installed, install it.
+
+For Ubuntu/Debian:
+
+   sudo apt update
+   sudo apt install nginx -y
+
+Start Nginx:
+
+   sudo systemctl start nginx
+
+Enable Nginx on boot:
+
+   sudo systemctl enable nginx
+
+Check status:
+
+   sudo systemctl status nginx
+
+Press q to exit the status screen if needed.
+
+
+PART 7: COPY index.html TO NGINX WEB DIRECTORY
+
+Nginx web directory:
+
+/usr/share/nginx/html
+
+Copy index.html:
+
+   sudo cp /tmp/index.html /usr/share/nginx/html/index.html
+
+Check:
+
+   ls -l /usr/share/nginx/html/index.html
+
+Optional: check the first few lines:
+
+   head /usr/share/nginx/html/index.html
+
+
+PART 8: COPY NGINX CONFIG FILE
+
+Copy nginx-site.conf to Nginx sites-available directory:
+
+   sudo cp /tmp/nginx-site.conf /etc/nginx/sites-available/github-portfolio
+
+Check:
+
+   ls -l /etc/nginx/sites-available/github-portfolio
+
+
+PART 9: ENABLE YOUR NGINX SITE
+
+Create a symbolic link from sites-available to sites-enabled:
+
+   sudo ln -s /etc/nginx/sites-available/github-portfolio /etc/nginx/sites-enabled/github-portfolio
+
+If there is no output, it means success.
+
+If it says "File exists", it means the site is already enabled. That is okay.
+
+Check enabled sites:
+
+   ls -l /etc/nginx/sites-enabled/
+
+You should see:
+
+   github-portfolio -> /etc/nginx/sites-available/github-portfolio
+
+
+PART 10: DISABLE DEFAULT NGINX SITE
+
+This step prevents the default Nginx welcome page from showing.
+
+Run:
+
+   sudo rm /etc/nginx/sites-enabled/default
+
+If it says "No such file or directory", that is okay.
+
+PRECAUTION:
+If this Linux server is already hosting another website, do not remove the default site until you are sure it is not being used.
+
+
+PART 11: TEST NGINX CONFIGURATION
+
+Run:
+
+   sudo nginx -t
+
+Expected successful result:
+
+   syntax is ok
+   test is successful
+
+If there is an error, do not reload Nginx yet.
+Read the error message carefully. Usually it tells the file name and line number.
+
+
+PART 12: RELOAD OR RESTART NGINX
+
+If nginx -t is successful, reload Nginx:
+
+   sudo systemctl reload nginx
+
+Reload is usually enough.
+
+If reload does not work, restart Nginx:
+
+   sudo systemctl restart nginx
+
+Check status:
+
+   sudo systemctl status nginx
+
+Press q to exit.
+
+
+PART 13: OPEN YOUR WEBSITE
+
+Open your browser and visit:
+
+   http://20.219.26.236
+
+Your GitHub portfolio website should open.
+
+Your GitHub profile and repositories should load automatically if:
+
+1. The GitHub username in index.html is correct.
+2. Your GitHub profile is public.
+3. Your repositories are public.
+4. GitHub API is reachable from the browser.
+
+
+PART 14: IF WEBSITE DOES NOT OPEN
+
+Check 1: Is Nginx running?
+
+   sudo systemctl status nginx
+
+If stopped:
+
+   sudo systemctl start nginx
+
+Check 2: Is port 80 open on the server?
+
+For cloud servers, check the cloud firewall/security group.
+Allow inbound TCP port 80.
+
+Check 3: Is the server listening on port 80?
+
+   sudo ss -tulpn | grep :80
+
+Check 4: Test from the Linux server itself:
+
+   curl http://localhost
+
+You should see HTML output.
+
+Check 5: Confirm index.html exists:
+
+   ls -l /usr/share/nginx/html/index.html
+
+Check 6: Confirm Nginx config is enabled:
+
+   ls -l /etc/nginx/sites-enabled/
+
+Check 7: Check Nginx errors:
+
+   sudo journalctl -u nginx --no-pager -n 50
+
+
+PART 15: IF WEBSITE OPENS BUT GITHUB DATA DOES NOT LOAD
+
+1. Open index.html and confirm GitHub username is correct:
+
+   grep GITHUB_USERNAME /usr/share/nginx/html/index.html
+
+2. If username is wrong, edit the local Windows file first, then transfer again.
+
+3. Or edit directly on Linux:
+
+   sudo nano /usr/share/nginx/html/index.html
+
+4. Save and refresh browser.
+
+5. No Nginx reload is needed after changing only index.html.
+   Just refresh the browser page.
+
+
+PART 16: HOW TO UPDATE WEBSITE LATER
+
+Whenever you change index.html on Windows:
+
+1. Open PowerShell:
+
+   cd C:\Users\chait\Documents\Codex\2026-06-14\can-you-create-me-nginx-html\outputs
+
+2. Transfer updated file:
+
+   scp index.html LINUX_USERNAME@20.219.26.236:/tmp/
+
+3. SSH into server:
+
+   ssh LINUX_USERNAME@20.219.26.236
+
+4. Copy it to Nginx directory:
+
+   sudo cp /tmp/index.html /usr/share/nginx/html/index.html
+
+5. Refresh browser:
+
+   http://20.219.26.236
+
+NOTE:
+For index.html changes, Nginx reload is not required.
+
+
+PART 17: HOW TO UPDATE NGINX CONFIG LATER
+
+If you change nginx-site.conf:
+
+1. Transfer file:
+
+   scp nginx-site.conf LINUX_USERNAME@20.219.26.236:/tmp/
+
+2. SSH into server:
+
+   ssh LINUX_USERNAME@20.219.26.236
+
+3. Copy config:
+
+   sudo cp /tmp/nginx-site.conf /etc/nginx/sites-available/github-portfolio
+
+4. Test config:
+
+   sudo nginx -t
+
+5. Reload Nginx only if test is successful:
+
+   sudo systemctl reload nginx
+
+
+PART 18: QUICK COMMAND SUMMARY
+
+Run these from Windows PowerShell:
+
+   cd C:\Users\chait\Documents\Codex\2026-06-14\can-you-create-me-nginx-html\outputs
+   scp index.html nginx-site.conf LINUX_USERNAME@20.219.26.236:/tmp/
+   ssh LINUX_USERNAME@20.219.26.236
+
+Run these on Linux server:
+
+   sudo cp /tmp/index.html /usr/share/nginx/html/index.html
+   sudo cp /tmp/nginx-site.conf /etc/nginx/sites-available/github-portfolio
+   sudo ln -s /etc/nginx/sites-available/github-portfolio /etc/nginx/sites-enabled/github-portfolio
+   sudo rm /etc/nginx/sites-enabled/default
+   sudo nginx -t
+   sudo systemctl reload nginx
+
+Open in browser:
+
+   http://20.219.26.236
+
+
+FINAL PRECAUTIONS
+
+1. Always run sudo nginx -t before reloading Nginx after config changes.
+2. Do not remove other Nginx site configs if the server hosts more websites.
+3. Do not put secret values inside index.html.
+4. Keep a backup copy of working index.html and nginx-site.conf.
+5. If using a domain later, update server_name in nginx-site.conf and point your domain DNS A record to 20.219.26.236.
